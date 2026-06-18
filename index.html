@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse — Customer Review Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* ============ RESET ============ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+img,svg{display:block;}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;}
+input{font:inherit;color:inherit;background:none;border:none;}
+a{color:inherit;text-decoration:none;}
+ul,li{list-style:none;}
+
+/* ============ TOKENS ============ */
+:root{
+  --bg-0:#070a14;
+  --bg-1:#0c1124;
+  --bg-2:#181233;
+  --glass:rgba(255,255,255,0.055);
+  --glass-strong:rgba(255,255,255,0.09);
+  --glass-border:rgba(255,255,255,0.12);
+  --glass-border-soft:rgba(255,255,255,0.07);
+  --accent:#7c5cff;
+  --accent-dim:rgba(124,92,255,0.45);
+  --cyan:#46d9e6;
+  --positive:#34d399;
+  --positive-soft:rgba(52,211,153,0.16);
+  --negative:#fb7185;
+  --negative-soft:rgba(251,113,133,0.16);
+  --amber:#fbbf24;
+  --text-0:#f3f5fa;
+  --text-1:#a7afc8;
+  --text-2:#646c89;
+  --amazon:#ff9900;
+  --flipkart:#2874f0;
+  --myntra:#ff3f6c;
+  --website:#7c5cff;
+  --r-lg:22px;
+  --r-md:16px;
+  --r-sm:10px;
+  --shadow:0 10px 36px rgba(0,0,0,0.38);
+  --ff-display:'Space Grotesk',sans-serif;
+  --ff-body:'Inter',sans-serif;
+  --ff-mono:'JetBrains Mono',monospace;
+}
+
+/* ============ BASE ============ */
+body{
+  font-family:var(--ff-body);
+  color:var(--text-0);
+  background:linear-gradient(165deg,var(--bg-0) 0%,var(--bg-1) 48%,var(--bg-2) 100%);
+  min-height:100vh;
+  overflow-x:hidden;
+  line-height:1.5;
+}
+*:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:6px;}
+
+/* ambient background blobs */
+.bg-ambient{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:0.55;}
+.blob--1{width:520px;height:520px;background:radial-gradient(circle,var(--accent),transparent 70%);top:-160px;left:-120px;animation:drift1 26s ease-in-out infinite;}
+.blob--2{width:460px;height:460px;background:radial-gradient(circle,var(--cyan),transparent 70%);bottom:-180px;right:-100px;animation:drift2 32s ease-in-out infinite;}
+.blob--3{width:380px;height:380px;background:radial-gradient(circle,var(--myntra),transparent 72%);top:40%;right:18%;opacity:0.18;animation:drift1 38s ease-in-out infinite reverse;}
+@keyframes drift1{0%,100%{transform:translate(0,0);}50%{transform:translate(40px,30px);}}
+@keyframes drift2{0%,100%{transform:translate(0,0);}50%{transform:translate(-35px,-25px);}}
+
+/* ============ GLASS ============ */
+.glass{
+  position:relative;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  border-radius:var(--r-lg);
+  backdrop-filter:blur(22px) saturate(150%);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+.glass::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,0.10),rgba(255,255,255,0) 45%);
+}
+
+/* ============ APP LAYOUT ============ */
+.app{position:relative;z-index:1;display:flex;min-height:100vh;}
+
+/* ---- Sidebar ---- */
+.sidebar{
+  width:236px;flex:0 0 236px;
+  position:fixed;top:0;left:0;height:100vh;
+  display:flex;flex-direction:column;
+  padding:26px 18px;
+  background:rgba(10,13,28,0.55);
+  border-right:1px solid var(--glass-border-soft);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  z-index:20;
+  transition:width 0.28s cubic-bezier(.4,0,.2,1), padding 0.28s cubic-bezier(.4,0,.2,1);
+}
+.sidebar__brand{display:flex;align-items:center;gap:10px;padding:0 8px 28px;transition:gap 0.2s,justify-content 0.2s,padding 0.2s;}
+.sidebar__logo{
+  width:34px;height:34px;border-radius:10px;flex:0 0 34px;
+  background:linear-gradient(135deg,var(--accent),var(--cyan));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--ff-display);font-weight:700;font-size:16px;color:#0a0e1c;
+  box-shadow:0 4px 16px var(--accent-dim);
+}
+.sidebar__name{font-family:var(--ff-display);font-weight:600;font-size:18px;letter-spacing:0.2px;white-space:nowrap;overflow:hidden;transition:opacity 0.15s,width 0.2s;opacity:1;}
+.sidebar__nav{display:flex;flex-direction:column;gap:4px;flex:1;}
+.navlink{
+  position:relative;
+  display:flex;align-items:center;gap:12px;
+  padding:11px 12px;border-radius:var(--r-sm);
+  font-size:14px;font-weight:500;color:var(--text-1);
+  transition:background 0.18s,color 0.18s,justify-content 0.2s,padding 0.2s,gap 0.2s;
+  width:100%;text-align:left;
+}
+.navlink svg{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+.navlink:hover{background:var(--glass-strong);color:var(--text-0);}
+.navlink.active{background:linear-gradient(90deg,var(--accent-dim),transparent);color:var(--text-0);}
+.navlink.active svg{stroke:var(--cyan);}
+.navlink__label{white-space:nowrap;overflow:hidden;transition:opacity 0.15s,width 0.2s;opacity:1;}
+.navlink__tooltip{
+  position:absolute;left:100%;top:50%;
+  transform:translate(6px,-50%) scale(0.96);
+  background:rgba(15,17,34,0.96);border:1px solid var(--glass-border);color:var(--text-0);
+  font-size:12px;font-weight:600;padding:7px 12px;border-radius:9px;white-space:nowrap;
+  box-shadow:0 10px 26px rgba(0,0,0,0.45);
+  opacity:0;pointer-events:none;transition:opacity 0.15s,transform 0.15s;z-index:30;
+}
+.sidebar__footer{padding:14px 12px 4px;border-top:1px solid var(--glass-border-soft);max-height:120px;overflow:hidden;transition:opacity 0.15s,max-height 0.2s,padding 0.2s,border-color 0.2s;opacity:1;}
+.brand-meta{font-size:12.5px;color:var(--text-1);line-height:1.5;white-space:nowrap;}
+.brand-meta b{color:var(--text-0);font-weight:600;}
+.brand-meta span{color:var(--text-2);font-size:11.5px;}
+
+/* collapse toggle handle */
+.sidebar__collapse-btn{
+  position:absolute;top:74px;right:-13px;width:26px;height:26px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--glass-strong);border:1px solid var(--glass-border);color:var(--text-1);
+  box-shadow:0 4px 14px rgba(0,0,0,0.4);transition:background 0.18s,color 0.18s,transform 0.15s;
+}
+.sidebar__collapse-btn:hover{background:var(--accent);color:#0a0e1c;}
+.sidebar__collapse-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform 0.25s;}
+
+/* ---- collapsed desktop state (icons only) ---- */
+@media(min-width:881px){
+  .app.sidebar-collapsed .sidebar{width:76px;padding:26px 14px;}
+  .app.sidebar-collapsed .sidebar__brand{justify-content:center;gap:0;padding:0 0 28px;}
+  .app.sidebar-collapsed .sidebar__name{opacity:0;width:0;}
+  .app.sidebar-collapsed .navlink{justify-content:center;gap:0;padding:11px 0;}
+  .app.sidebar-collapsed .navlink__label{opacity:0;width:0;}
+  .app.sidebar-collapsed .sidebar__footer{opacity:0;max-height:0;padding:0;border-top-color:transparent;}
+  .app.sidebar-collapsed .sidebar__collapse-btn svg{transform:rotate(180deg);}
+  .app.sidebar-collapsed .navlink:hover .navlink__tooltip,
+  .app.sidebar-collapsed .navlink:focus-visible .navlink__tooltip{
+    opacity:1;transform:translate(10px,-50%) scale(1);
+  }
+  .app.sidebar-collapsed .main{margin-left:76px;}
+}
+@media(max-width:880px){
+  .sidebar__collapse-btn{display:none;}
+}
+
+/* ---- Main ---- */
+.main{flex:1;margin-left:236px;padding:28px 34px 60px;min-width:0;transition:margin-left 0.28s cubic-bezier(.4,0,.2,1);}
+
+/* ---- Topbar ---- */
+.topbar{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:24px;
+  flex-wrap:wrap;margin-bottom:18px;
+}
+.topbar__title h1{font-family:var(--ff-display);font-size:25px;font-weight:600;letter-spacing:0.2px;}
+.topbar__title p{font-size:13px;color:var(--text-1);margin-top:5px;display:flex;align-items:center;gap:7px;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--positive);box-shadow:0 0 0 0 var(--positive-soft);animation:ping 2.4s ease-out infinite;flex:0 0 7px;}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(52,211,153,0.45);}70%{box-shadow:0 0 0 7px rgba(52,211,153,0);}100%{box-shadow:0 0 0 0 rgba(52,211,153,0);}}
+.topbar__controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+
+.range-toggle{display:flex;gap:3px;background:var(--glass);border:1px solid var(--glass-border);border-radius:12px;padding:3px;}
+.rangebtn{padding:7px 14px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--text-1);transition:background 0.18s,color 0.18s;}
+.rangebtn:hover{color:var(--text-0);}
+.rangebtn.active{background:linear-gradient(135deg,var(--accent),#5c3eea);color:#fff;box-shadow:0 4px 14px var(--accent-dim);}
+
+.btn-export{
+  display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:12px;
+  background:var(--glass);border:1px solid var(--glass-border);font-size:13px;font-weight:600;
+  color:var(--text-0);transition:background 0.18s,border-color 0.18s;
+}
+.btn-export svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.btn-export:hover{background:var(--glass-strong);border-color:var(--glass-border);}
+
+.profile{display:flex;align-items:center;gap:10px;}
+.avatar{
+  width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--myntra),var(--accent));
+  font-family:var(--ff-display);font-weight:600;font-size:14px;color:#fff;border:1.5px solid rgba(255,255,255,0.18);
+}
+.profile__meta{display:none;}
+@media(min-width:1080px){.profile__meta{display:block;}}
+.profile__meta b{font-size:13px;display:block;}
+.profile__meta span{font-size:11.5px;color:var(--text-2);}
+
+/* ---- Platform filter chips ---- */
+.platform-filter{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:26px;}
+.pf-label{font-size:12px;color:var(--text-2);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-right:4px;}
+.chip{
+  display:flex;align-items:center;gap:7px;padding:8px 14px 8px 11px;border-radius:30px;
+  background:var(--glass);border:1px solid var(--glass-border);font-size:12.8px;font-weight:600;
+  color:var(--text-1);transition:all 0.18s;
+}
+.chip__dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px;}
+.chip:hover{color:var(--text-0);}
+.chip.active{background:var(--glass-strong);border-color:rgba(255,255,255,0.22);color:var(--text-0);}
+.chip[data-platform="all"].active{border-color:var(--cyan);}
+
+/* ============ HERO / PULSE ============ */
+.hero{display:grid;grid-template-columns:340px 1fr;gap:18px;margin-bottom:18px;}
+.pulse-card{padding:26px;display:flex;flex-direction:column;align-items:center;}
+.pulse-card__top{display:flex;width:100%;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
+.pulse-card__label{font-size:13px;font-weight:600;color:var(--text-1);}
+.pulse-live{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--text-1);}
+.gauge-wrap{position:relative;width:230px;margin-top:6px;}
+.gauge-score{
+  position:absolute;left:0;right:0;bottom:14px;text-align:center;
+}
+.gauge-score .num{font-family:var(--ff-mono);font-weight:600;font-size:40px;letter-spacing:-1px;}
+.gauge-score .sub{font-size:11.5px;color:var(--text-2);margin-top:2px;}
+.pulse-card__footer{margin-top:8px;text-align:center;}
+.pulse-card__footer .delta{font-size:12.5px;font-weight:600;}
+.pulse-card__footer .hint{font-size:11.5px;color:var(--text-2);margin-top:3px;}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.kpi{padding:18px 18px 16px;display:flex;flex-direction:column;justify-content:space-between;min-height:128px;}
+.kpi__top{display:flex;justify-content:space-between;align-items:flex-start;}
+.kpi__label{font-size:12.5px;color:var(--text-1);font-weight:600;}
+.kpi__icon{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:0 0 30px;}
+.kpi__icon svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.kpi__value{font-family:var(--ff-mono);font-size:28px;font-weight:600;margin-top:10px;letter-spacing:-0.5px;}
+.kpi__bottom{display:flex;align-items:center;justify-content:space-between;margin-top:8px;}
+.kpi__delta{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;}
+.kpi__delta svg{width:11px;height:11px;stroke-width:2.6;fill:none;stroke:currentColor;}
+.kpi__delta.up{color:var(--positive);}
+.kpi__delta.down{color:var(--negative);}
+.kpi__delta.flat{color:var(--text-2);}
+.kpi__spark{width:64px;height:24px;}
+.kpi__spark polyline{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* ============ ROWS / CARDS ============ */
+.row{display:grid;gap:18px;margin-bottom:18px;}
+.row--two{grid-template-columns:1fr 1fr;}
+.row--trend-feed{grid-template-columns:1.3fr 1fr;}
+.card{padding:22px 22px 20px;}
+.card__header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;gap:10px;}
+.card__title{font-family:var(--ff-display);font-size:16px;font-weight:600;}
+.card__hint{font-size:12px;color:var(--text-2);margin-top:3px;}
+
+/* platform breakdown */
+.pbrow{display:grid;grid-template-columns:30px 90px 1fr 56px 80px;align-items:center;gap:10px;padding:10px 0;}
+.pbrow+.pbrow{border-top:1px solid var(--glass-border-soft);}
+.pbrow.is-muted{opacity:0.35;}
+.pbadge{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:var(--ff-display);font-weight:700;font-size:12.5px;color:#0a0e1c;flex:0 0 30px;}
+.pbname{font-size:13px;font-weight:600;}
+.pbtrack{height:8px;border-radius:8px;background:rgba(255,255,255,0.06);overflow:hidden;}
+.pbfill{height:100%;border-radius:8px;transition:width 0.6s cubic-bezier(.2,.8,.2,1);}
+.pbcount{font-family:var(--ff-mono);font-size:12.5px;text-align:right;color:var(--text-1);}
+.pbstars{display:flex;gap:1px;justify-content:flex-end;}
+.pbstars svg{width:11px;height:11px;}
+
+/* sentiment donut */
+.donut-wrap{display:flex;align-items:center;gap:22px;}
+.donut-canvas-box{position:relative;width:150px;height:150px;flex:0 0 150px;}
+.donut-canvas-box canvas{width:150px !important;height:150px !important;}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;}
+.donut-center .num{font-family:var(--ff-mono);font-weight:600;font-size:22px;}
+.donut-center .lab{font-size:10px;color:var(--text-2);margin-top:1px;}
+.donut-legend{display:flex;flex-direction:column;gap:12px;flex:1;}
+.dl-row{display:flex;align-items:center;justify-content:space-between;font-size:13px;}
+.dl-row__name{display:flex;align-items:center;gap:8px;color:var(--text-1);font-weight:500;}
+.dl-dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px;}
+.dl-row__val{font-family:var(--ff-mono);font-weight:600;color:var(--text-0);}
+
+/* ranked issue/praise lists */
+.ranklist{display:flex;flex-direction:column;gap:14px;}
+.rank-item__top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+.rank-item__name{font-size:13px;font-weight:600;}
+.rank-item__count{font-family:var(--ff-mono);font-size:12px;color:var(--text-2);}
+.rank-track{height:7px;border-radius:7px;background:rgba(255,255,255,0.06);overflow:hidden;}
+.rank-fill{height:100%;border-radius:7px;transition:width 0.6s cubic-bezier(.2,.8,.2,1);}
+.rank-fill.neg{background:linear-gradient(90deg,#fb7185,#f43f5e);}
+.rank-fill.pos{background:linear-gradient(90deg,#34d399,#10b981);}
+
+/* trend chart */
+.trend-canvas-box{height:230px;position:relative;}
+
+/* feed */
+.card--feed{display:flex;flex-direction:column;}
+.feed-search{
+  display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--glass-border);
+  border-radius:12px;padding:9px 13px;margin-bottom:4px;
+}
+.feed-search svg{width:15px;height:15px;stroke:var(--text-2);fill:none;stroke-width:2;flex:0 0 15px;}
+.feed-search input{flex:1;font-size:13px;color:var(--text-0);}
+.feed-search input::placeholder{color:var(--text-2);}
+.feed-list{display:flex;flex-direction:column;gap:10px;max-height:430px;overflow-y:auto;padding-right:4px;margin-top:14px;}
+.feed-list::-webkit-scrollbar{width:6px;}
+.feed-list::-webkit-scrollbar-track{background:transparent;}
+.feed-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.14);border-radius:6px;}
+.review-item{padding:13px 14px;border-radius:14px;background:rgba(255,255,255,0.035);border:1px solid var(--glass-border-soft);}
+.review-item__top{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;gap:8px;}
+.review-item__platform{display:flex;align-items:center;gap:7px;}
+.platform-dot{width:7px;height:7px;border-radius:50%;flex:0 0 7px;}
+.review-item__platform span{font-size:11.5px;font-weight:700;color:var(--text-1);}
+.review-item__stars{display:flex;gap:1px;}
+.review-item__stars svg{width:10.5px;height:10.5px;}
+.review-item__text{font-size:13px;color:var(--text-0);line-height:1.5;margin-bottom:7px;}
+.review-item__bottom{display:flex;align-items:center;justify-content:space-between;}
+.tag-pill{font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:30px;}
+.tag-pill.negative{background:var(--negative-soft);color:var(--negative);}
+.tag-pill.positive{background:var(--positive-soft);color:var(--positive);}
+.tag-pill.neutral{background:rgba(255,255,255,0.08);color:var(--text-1);}
+.review-item__date{font-size:11px;color:var(--text-2);font-family:var(--ff-mono);}
+.feed-empty{text-align:center;padding:40px 10px;color:var(--text-2);font-size:13px;}
+.feed-more{text-align:center;font-size:12px;color:var(--text-2);margin-top:10px;}
+
+/* footer */
+.app-footer{text-align:center;color:var(--text-2);font-size:12px;padding-top:10px;}
+
+/* toast */
+.toast{
+  position:fixed;bottom:26px;left:50%;transform:translate(-50%,12px);
+  background:rgba(20,18,40,0.92);border:1px solid var(--glass-border);color:var(--text-0);
+  font-size:13px;font-weight:500;padding:12px 20px;border-radius:30px;box-shadow:0 10px 30px rgba(0,0,0,0.5);
+  opacity:0;pointer-events:none;transition:opacity 0.25s,transform 0.25s;z-index:90;backdrop-filter:blur(14px);
+}
+.toast.show{opacity:1;transform:translate(-50%,0);}
+
+/* ============ AI ASSISTANT ============ */
+.ai-fab{
+  position:fixed;bottom:28px;right:30px;z-index:80;
+  width:60px;height:60px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--accent),var(--cyan));
+  box-shadow:0 10px 30px rgba(124,92,255,0.45);
+  border:1px solid rgba(255,255,255,0.25);
+  transition:transform 0.2s;
+}
+.ai-fab:hover{transform:translateY(-2px) scale(1.04);}
+.ai-fab svg{width:25px;height:25px;stroke:#0a0e1c;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.ai-fab__ring{position:absolute;inset:-6px;border-radius:50%;border:1.5px solid var(--accent-dim);animation:fabping 2.6s ease-out infinite;}
+@keyframes fabping{0%{opacity:0.7;transform:scale(0.9);}80%{opacity:0;transform:scale(1.35);}100%{opacity:0;transform:scale(1.35);}}
+.ai-fab__badge{
+  position:absolute;top:-3px;right:-3px;width:16px;height:16px;border-radius:50%;
+  background:var(--negative);border:2px solid var(--bg-0);font-size:9px;color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:700;
+}
+.ai-fab.is-open .ai-fab__ring{display:none;}
+
+.ai-panel{
+  position:fixed;bottom:28px;right:30px;z-index:85;
+  width:392px;max-height:min(640px,calc(100vh - 110px));
+  display:flex;flex-direction:column;
+  transform:translateY(16px) scale(0.98);opacity:0;pointer-events:none;
+  transition:transform 0.22s cubic-bezier(.2,.8,.2,1),opacity 0.2s;
+  background:rgba(14,16,32,0.78);
+}
+.ai-panel.show{transform:translateY(0) scale(1);opacity:1;pointer-events:auto;}
+
+.ai-panel__header{display:flex;align-items:center;gap:12px;padding:18px 18px 14px;border-bottom:1px solid var(--glass-border-soft);}
+.ai-panel__avatar{
+  width:36px;height:36px;border-radius:11px;flex:0 0 36px;
+  background:linear-gradient(135deg,var(--accent),var(--cyan));
+  display:flex;align-items:center;justify-content:center;
+}
+.ai-panel__avatar svg{width:18px;height:18px;stroke:#0a0e1c;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.ai-panel__heading{flex:1;}
+.ai-panel__heading b{font-family:var(--ff-display);font-size:14.5px;font-weight:600;display:block;}
+.ai-panel__heading span{font-size:11.5px;color:var(--text-2);}
+.ai-panel__close{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--text-1);transition:background 0.15s,color 0.15s;}
+.ai-panel__close:hover{background:var(--glass-strong);color:var(--text-0);}
+.ai-panel__close svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;}
+
+.ai-messages{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:14px;min-height:160px;}
+.ai-messages::-webkit-scrollbar{width:6px;}
+.ai-messages::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.14);border-radius:6px;}
+
+.ai-msg{display:flex;gap:9px;max-width:100%;}
+.ai-msg--user{justify-content:flex-end;}
+.ai-msg__avatar{width:24px;height:24px;border-radius:8px;flex:0 0 24px;background:linear-gradient(135deg,var(--accent),var(--cyan));display:flex;align-items:center;justify-content:center;margin-top:2px;}
+.ai-msg__avatar svg{width:13px;height:13px;stroke:#0a0e1c;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.ai-msg__bubble{font-size:13.2px;line-height:1.55;padding:10px 13px;border-radius:14px;max-width:270px;}
+.ai-msg--ai .ai-msg__bubble{background:rgba(255,255,255,0.06);border:1px solid var(--glass-border-soft);color:var(--text-0);border-top-left-radius:5px;}
+.ai-msg--user .ai-msg__bubble{background:linear-gradient(135deg,var(--accent),#5c3eea);color:#fff;border-top-right-radius:5px;font-weight:500;}
+.ai-msg__bubble b{color:var(--cyan);}
+.ai-msg--user .ai-msg__bubble b{color:#fff;}
+.ai-msg__bubble ol,.ai-msg__bubble ul{margin:6px 0 2px 16px;}
+.ai-msg__bubble li{margin-bottom:3px;}
+
+.ai-typing .ai-msg__bubble{display:flex;align-items:center;gap:4px;padding:13px;}
+.ai-typing-dot{width:6px;height:6px;border-radius:50%;background:var(--text-1);animation:aitype 1.1s infinite ease-in-out;}
+.ai-typing-dot:nth-child(2){animation-delay:0.15s;}
+.ai-typing-dot:nth-child(3){animation-delay:0.3s;}
+@keyframes aitype{0%,60%,100%{transform:translateY(0);opacity:0.4;}30%{transform:translateY(-4px);opacity:1;}}
+
+.ai-chips{display:flex;gap:7px;flex-wrap:wrap;padding:4px 18px 14px;}
+.ai-chip{
+  font-size:11.8px;font-weight:600;padding:7px 12px;border-radius:30px;
+  background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);color:var(--text-1);
+  transition:background 0.15s,color 0.15s,border-color 0.15s;text-align:left;
+}
+.ai-chip:hover{background:var(--glass-strong);color:var(--text-0);border-color:rgba(255,255,255,0.22);}
+
+.ai-inputbar{display:flex;align-items:center;gap:8px;padding:14px 16px;border-top:1px solid var(--glass-border-soft);}
+.ai-input{flex:1;background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);border-radius:30px;padding:10px 15px;font-size:13px;color:var(--text-0);}
+.ai-input::placeholder{color:var(--text-2);}
+.ai-send{
+  width:38px;height:38px;border-radius:50%;flex:0 0 38px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--accent),var(--cyan));transition:opacity 0.15s,transform 0.15s;
+}
+.ai-send:disabled{opacity:0.35;}
+.ai-send:not(:disabled):hover{transform:scale(1.06);}
+.ai-send svg{width:16px;height:16px;stroke:#0a0e1c;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+
+@media(max-width:540px){
+  .ai-panel{right:14px;left:14px;width:auto;bottom:88px;max-height:calc(100vh - 170px);}
+  .ai-fab{right:18px;bottom:96px;}
+  .ai-msg__bubble{max-width:78%;}
+}
+
+/* ============ RESPONSIVE ============ */
+@media(max-width:1180px){
+  .hero{grid-template-columns:1fr;}
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .row--two,.row--trend-feed{grid-template-columns:1fr;}
+}
+@media(max-width:880px){
+  .sidebar{
+    width:100%;height:auto;position:fixed;top:auto;bottom:0;left:0;flex-direction:row;
+    padding:10px 12px;align-items:center;border-right:none;border-top:1px solid var(--glass-border-soft);
+  }
+  .sidebar__brand,.sidebar__footer{display:none;}
+  .sidebar__nav{flex-direction:row;justify-content:space-around;width:100%;}
+  .navlink{flex-direction:column;gap:4px;font-size:10.5px;padding:6px 8px;}
+  .main{margin-left:0;padding:22px 18px 90px;}
+}
+@media(max-width:600px){
+  .kpi-grid{grid-template-columns:1fr 1fr;}
+  .pbrow{grid-template-columns:26px 1fr;grid-template-areas:"badge name" "track track" "count stars";row-gap:6px;}
+  .pbadge{grid-area:badge;}
+  .pbname{grid-area:name;}
+  .pbtrack{grid-area:track;}
+  .pbcount{grid-area:count;text-align:left;}
+  .pbstars{grid-area:stars;justify-content:flex-start;}
+  .donut-wrap{flex-direction:column;}
+  .topbar__controls{width:100%;justify-content:space-between;}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:0.001ms !important;animation-iteration-count:1 !important;transition-duration:0.001ms !important;scroll-behavior:auto !important;}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-ambient" aria-hidden="true">
+  <div class="blob blob--1"></div>
+  <div class="blob blob--2"></div>
+  <div class="blob blob--3"></div>
+</div>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <span class="sidebar__logo">P</span>
+      <span class="sidebar__name">Pulse</span>
+    </div>
+    <button class="sidebar__collapse-btn" id="sidebarToggle" type="button" aria-label="Collapse sidebar" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg>
+    </button>
+    <nav class="sidebar__nav" aria-label="Primary">
+      <a class="navlink active" href="#hero" data-target="hero">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"></rect><rect x="14" y="3" width="7" height="7" rx="1.6"></rect><rect x="3" y="14" width="7" height="7" rx="1.6"></rect><rect x="14" y="14" width="7" height="7" rx="1.6"></rect></svg>
+        <span class="navlink__label">Overview</span>
+        <span class="navlink__tooltip">Overview</span>
+      </a>
+      <a class="navlink" href="#platforms" data-target="platforms">
+        <svg viewBox="0 0 24 24"><path d="M12 3 21 8 12 13 3 8Z"></path><path d="M3 13 12 18 21 13"></path><path d="M3 17.5 12 22 21 17.5"></path></svg>
+        <span class="navlink__label">Platforms</span>
+        <span class="navlink__tooltip">Platforms</span>
+      </a>
+      <a class="navlink" href="#insights" data-target="insights">
+        <svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 2a6 6 0 0 0-3.5 10.9c.4.3.6.8.6 1.3V15h5.8v-.8c0-.5.2-1 .6-1.3A6 6 0 0 0 12 2Z"></path></svg>
+        <span class="navlink__label">Insights</span>
+        <span class="navlink__tooltip">Insights</span>
+      </a>
+      <a class="navlink" href="#reviews" data-target="reviews">
+        <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 1 1 17 0Z"></path></svg>
+        <span class="navlink__label">Reviews</span>
+        <span class="navlink__tooltip">Reviews</span>
+      </a>
+      <button class="navlink" id="settingsBtn" type="button">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 13a7.97 7.97 0 0 0 .1-2l2-1.6-2-3.4-2.4 1a8 8 0 0 0-1.7-1L15 3h-4l-.4 2.6a8 8 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.97 7.97 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1L11 21h4l.4-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6Z"></path></svg>
+        <span class="navlink__label">Settings</span>
+        <span class="navlink__tooltip">Settings</span>
+      </button>
+    </nav>
+    <div class="sidebar__footer">
+      <div class="brand-meta">
+        <b>Lumora Apparel</b>
+        <span>Tracking 4 platforms</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <header class="topbar">
+      <div class="topbar__title">
+        <h1>Customer Voice Overview</h1>
+        <p><span class="live-dot" aria-hidden="true"></span> Synced across Amazon, Flipkart, Myntra &amp; your website</p>
+      </div>
+      <div class="topbar__controls">
+        <div class="range-toggle" role="group" aria-label="Date range">
+          <button class="rangebtn" data-range="7" type="button" aria-pressed="false">7D</button>
+          <button class="rangebtn active" data-range="30" type="button" aria-pressed="true">30D</button>
+          <button class="rangebtn" data-range="90" type="button" aria-pressed="false">90D</button>
+          <button class="rangebtn" data-range="all" type="button" aria-pressed="false">All</button>
+        </div>
+        <button class="btn-export" id="exportBtn" type="button">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"></path><path d="M5 19h14"></path></svg>
+          Export report
+        </button>
+        <div class="profile">
+          <div class="avatar">AK</div>
+          <div class="profile__meta"><b>Aanya Kapoor</b><span>Founder, Lumora</span></div>
+        </div>
+      </div>
+    </header>
+
+    <section class="platform-filter" aria-label="Filter by platform">
+      <span class="pf-label">Platforms</span>
+      <button class="chip active" data-platform="all" type="button" aria-pressed="true">
+        <span class="chip__dot" style="background:linear-gradient(135deg,#7c5cff,#46d9e6)"></span> All
+      </button>
+      <button class="chip active" data-platform="amazon" type="button" aria-pressed="true">
+        <span class="chip__dot" style="background:#ff9900"></span> Amazon
+      </button>
+      <button class="chip active" data-platform="flipkart" type="button" aria-pressed="true">
+        <span class="chip__dot" style="background:#2874f0"></span> Flipkart
+      </button>
+      <button class="chip active" data-platform="myntra" type="button" aria-pressed="true">
+        <span class="chip__dot" style="background:#ff3f6c"></span> Myntra
+      </button>
+      <button class="chip active" data-platform="website" type="button" aria-pressed="true">
+        <span class="chip__dot" style="background:#7c5cff"></span> Website
+      </button>
+    </section>
+
+    <!-- HERO -->
+    <section class="hero" id="hero">
+      <div class="glass pulse-card">
+        <div class="pulse-card__top">
+          <span class="pulse-card__label">Brand Pulse Score</span>
+          <span class="pulse-live"><span class="live-dot" id="pulseLiveDot"></span> Live</span>
+        </div>
+        <div class="gauge-wrap">
+          <svg viewBox="0 0 200 116" width="100%">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#7c5cff"/>
+                <stop offset="100%" stop-color="#46d9e6"/>
+              </linearGradient>
+            </defs>
+            <path d="M20,100 A80,80 0 0 1 180,100" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14" stroke-linecap="round"/>
+            <path id="gaugeValue" d="M20,100 A80,80 0 0 1 180,100" fill="none" stroke="url(#gaugeGrad)" stroke-width="14" stroke-linecap="round"/>
+          </svg>
+          <div class="gauge-score">
+            <div class="num" id="gaugeNum">—</div>
+            <div class="sub">out of 100</div>
+          </div>
+        </div>
+        <div class="pulse-card__footer">
+          <div class="delta" id="gaugeDelta">—</div>
+          <div class="hint">Blends sentiment mix &amp; average rating</div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="glass kpi">
+          <div class="kpi__top">
+            <span class="kpi__label">Total Reviews</span>
+            <span class="kpi__icon" style="background:rgba(124,92,255,0.18);color:var(--accent);">
+              <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 1 1 17 0Z"></path></svg>
+            </span>
+          </div>
+          <div class="kpi__value" id="kpiTotal">—</div>
+          <div class="kpi__bottom">
+            <span class="kpi__delta" id="kpiTotalDelta"></span>
+            <svg class="kpi__spark" id="kpiTotalSpark" viewBox="0 0 64 24" preserveAspectRatio="none"><polyline points="" stroke="#7c5cff"/></svg>
+          </div>
+        </div>
+
+        <div class="glass kpi">
+          <div class="kpi__top">
+            <span class="kpi__label">Average Rating</span>
+            <span class="kpi__icon" style="background:rgba(251,191,36,0.18);color:var(--amber);">
+              <svg viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1L12 2Z"></path></svg>
+            </span>
+          </div>
+          <div class="kpi__value" id="kpiRating">—</div>
+          <div class="kpi__bottom">
+            <span class="kpi__delta" id="kpiRatingDelta"></span>
+            <svg class="kpi__spark" id="kpiRatingSpark" viewBox="0 0 64 24" preserveAspectRatio="none"><polyline points="" stroke="#fbbf24"/></svg>
+          </div>
+        </div>
+
+        <div class="glass kpi">
+          <div class="kpi__top">
+            <span class="kpi__label">Positive Sentiment</span>
+            <span class="kpi__icon" style="background:rgba(52,211,153,0.18);color:var(--positive);">
+              <svg viewBox="0 0 24 24"><path d="M20 13.5c0 4.5-3.6 6.5-8 6.5s-8-2-8-6.5C4 9 8 4 12 2c4 2 8 7 8 11.5Z"></path></svg>
+            </span>
+          </div>
+          <div class="kpi__value" id="kpiSentiment">—</div>
+          <div class="kpi__bottom">
+            <span class="kpi__delta" id="kpiSentimentDelta"></span>
+            <svg class="kpi__spark" id="kpiSentimentSpark" viewBox="0 0 64 24" preserveAspectRatio="none"><polyline points="" stroke="#34d399"/></svg>
+          </div>
+        </div>
+
+        <div class="glass kpi">
+          <div class="kpi__top">
+            <span class="kpi__label">Issues Flagged</span>
+            <span class="kpi__icon" style="background:rgba(251,113,133,0.18);color:var(--negative);">
+              <svg viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.9 2.7 17.1a1.8 1.8 0 0 0 1.6 2.7h15.4a1.8 1.8 0 0 0 1.6-2.7L13.7 3.9a1.8 1.8 0 0 0-3.4 0Z"></path></svg>
+            </span>
+          </div>
+          <div class="kpi__value" id="kpiIssues">—</div>
+          <div class="kpi__bottom">
+            <span class="kpi__delta" id="kpiIssuesDelta"></span>
+            <svg class="kpi__spark" id="kpiIssuesSpark" viewBox="0 0 64 24" preserveAspectRatio="none"><polyline points="" stroke="#fb7185"/></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLATFORM BREAKDOWN + SENTIMENT -->
+    <section class="row row--two" id="platforms">
+      <div class="glass card card--breakdown">
+        <div class="card__header">
+          <div>
+            <div class="card__title">Platform Breakdown</div>
+            <div class="card__hint">Where your reviews are coming from</div>
+          </div>
+        </div>
+        <div id="platformBreakdown"></div>
+      </div>
+
+      <div class="glass card card--sentiment">
+        <div class="card__header">
+          <div>
+            <div class="card__title">Sentiment Split</div>
+            <div class="card__hint">Positive vs neutral vs negative reviews</div>
+          </div>
+        </div>
+        <div class="donut-wrap">
+          <div class="donut-canvas-box">
+            <canvas id="sentimentDonut"></canvas>
+            <div class="donut-center">
+              <div class="num" id="donutCenterNum">—</div>
+              <div class="lab">positive</div>
+            </div>
+          </div>
+          <div class="donut-legend" id="donutLegend"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOP ISSUES + PRAISES -->
+    <section class="row row--two" id="insights">
+      <div class="glass card card--issues">
+        <div class="card__header">
+          <div>
+            <div class="card__title">Top Complaints</div>
+            <div class="card__hint">What's frustrating customers the most</div>
+          </div>
+        </div>
+        <div class="ranklist" id="issuesList"></div>
+      </div>
+
+      <div class="glass card card--praises">
+        <div class="card__header">
+          <div>
+            <div class="card__title">Top Praises</div>
+            <div class="card__hint">What customers love about Lumora</div>
+          </div>
+        </div>
+        <div class="ranklist" id="praisesList"></div>
+      </div>
+    </section>
+
+    <!-- TREND + FEED -->
+    <section class="row row--trend-feed" id="reviews">
+      <div class="glass card card--trend">
+        <div class="card__header">
+          <div>
+            <div class="card__title">Review Volume &amp; Sentiment Trend</div>
+            <div class="card__hint">Daily review count with positive sentiment overlay</div>
+          </div>
+        </div>
+        <div class="trend-canvas-box"><canvas id="trendChart"></canvas></div>
+      </div>
+
+      <div class="glass card card--feed">
+        <div class="card__header">
+          <div>
+            <div class="card__title">Recent Reviews</div>
+            <div class="card__hint">Filtered by your current selection</div>
+          </div>
+        </div>
+        <div class="feed-search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+          <input type="text" id="feedSearch" placeholder="Search reviews, platforms, or issues…">
+        </div>
+        <div class="feed-list" id="feedList"></div>
+        <div class="feed-more" id="feedMore"></div>
+      </div>
+    </section>
+
+    <footer class="app-footer">Pulse · demo dashboard with synthetic review data · built for Lumora Apparel</footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- AI ASK ANYTHING ASSISTANT -->
+<button class="ai-fab" id="aiFab" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="aiPanel" aria-label="Open Pulse AI assistant">
+  <span class="ai-fab__ring" aria-hidden="true"></span>
+  <span class="ai-fab__badge" id="aiFabBadge">AI</span>
+  <svg viewBox="0 0 24 24"><path d="M12 6v3" stroke-width="1.6"></path><circle cx="12" cy="4.5" r="1.3" fill="#0a0e1c" stroke="none"></circle><rect x="5.5" y="9" width="13" height="10" rx="3" stroke-width="1.6"></rect><circle cx="9.4" cy="14" r="1.15" fill="#0a0e1c" stroke="none"></circle><circle cx="14.6" cy="14" r="1.15" fill="#0a0e1c" stroke="none"></circle><path d="M9.5 17h5" stroke-width="1.6"></path></svg>
+</button>
+
+<div class="glass ai-panel" id="aiPanel" role="dialog" aria-modal="false" aria-labelledby="aiPanelTitle">
+  <div class="ai-panel__header">
+    <div class="ai-panel__avatar">
+      <svg viewBox="0 0 24 24"><path d="M12 6v3" stroke-width="1.6"></path><circle cx="12" cy="4.5" r="1.3" fill="#0a0e1c" stroke="none"></circle><rect x="5.5" y="9" width="13" height="10" rx="3" stroke-width="1.6"></rect><circle cx="9.4" cy="14" r="1.15" fill="#0a0e1c" stroke="none"></circle><circle cx="14.6" cy="14" r="1.15" fill="#0a0e1c" stroke="none"></circle><path d="M9.5 17h5" stroke-width="1.6"></path></svg>
+    </div>
+    <div class="ai-panel__heading">
+      <b id="aiPanelTitle">Pulse AI</b>
+      <span>Ask anything about your reviews</span>
+    </div>
+    <button class="ai-panel__close" id="aiClose" type="button" aria-label="Close assistant">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+    </button>
+  </div>
+
+  <div class="ai-messages" id="aiMessages"></div>
+
+  <div class="ai-chips" id="aiChips">
+    <button class="ai-chip" type="button" data-q="Why are ratings dropping?">Why are ratings dropping?</button>
+    <button class="ai-chip" type="button" data-q="What are the top complaints on Amazon?">Top complaints on Amazon?</button>
+    <button class="ai-chip" type="button" data-q="Summarize all negative reviews.">Summarize negative reviews</button>
+    <button class="ai-chip" type="button" data-q="Which issue should be fixed first?">Which issue to fix first?</button>
+  </div>
+
+  <div class="ai-inputbar">
+    <input class="ai-input" id="aiInput" type="text" placeholder="Ask about ratings, platforms, complaints…" autocomplete="off">
+    <button class="ai-send" id="aiSend" type="button" disabled aria-label="Send message">
+      <svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"></path></svg>
+    </button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
+<script>
+(function(){
+
+/* ====================================================================
+   DATA GENERATION (synthetic, for demo purposes)
+==================================================================== */
+var PLATFORMS = [
+  {id:'amazon',   name:'Amazon',   color:'#ff9900', weight:0.34},
+  {id:'flipkart', name:'Flipkart', color:'#2874f0', weight:0.30},
+  {id:'myntra',   name:'Myntra',   color:'#ff3f6c', weight:0.24},
+  {id:'website',  name:'Website',  color:'#7c5cff', weight:0.12}
+];
+
+var ISSUE_POOL = [
+  'Late delivery','Late delivery','Late delivery',
+  'Size runs small','Size runs small','Size runs small',
+  'Packaging damaged','Packaging damaged',
+  'Color mismatch','Color mismatch',
+  'Poor stitching quality',
+  'Wrong item received',
+  'Slow customer support',
+  'Fabric feels cheap'
+];
+
+var PRAISE_POOL = [
+  'Great fabric quality','Great fabric quality','Great fabric quality',
+  'Fast shipping','Fast shipping','Fast shipping',
+  'True to size','True to size',
+  'Excellent customer support','Excellent customer support',
+  'Beautiful design',
+  'Value for money',
+  'Easy returns',
+  'Perfect fit'
+];
+
+function buildPool(basePool, biasMap){
+  var pool = basePool.slice();
+  Object.keys(biasMap).forEach(function(tag){
+    for(var i=0;i<biasMap[tag];i++) pool.push(tag);
+  });
+  return pool;
+}
+
+// platform-specific weighting so each marketplace tells its own realistic story
+var ISSUE_POOL_BY_PLATFORM = {
+  amazon:   buildPool(ISSUE_POOL, {'Late delivery':3, 'Wrong item received':1}),
+  flipkart: buildPool(ISSUE_POOL, {'Late delivery':3, 'Packaging damaged':2}),
+  myntra:   buildPool(ISSUE_POOL, {'Size runs small':4, 'Color mismatch':2}),
+  website:  buildPool(ISSUE_POOL, {'Slow customer support':1, 'Fabric feels cheap':1})
+};
+var PRAISE_POOL_BY_PLATFORM = {
+  amazon:   buildPool(PRAISE_POOL, {'Fast shipping':3}),
+  flipkart: buildPool(PRAISE_POOL, {'Fast shipping':2, 'Value for money':2}),
+  myntra:   buildPool(PRAISE_POOL, {'Beautiful design':3, 'Perfect fit':1}),
+  website:  buildPool(PRAISE_POOL, {'Excellent customer support':3, 'Easy returns':2})
+};
+// own website skews happiest, marketplace listings carry more delivery/sizing friction
+var SENTIMENT_BIAS = {
+  amazon:   {positive:0.60, neutral:0.19},
+  flipkart: {positive:0.58, neutral:0.20},
+  myntra:   {positive:0.54, neutral:0.18},
+  website:  {positive:0.74, neutral:0.15}
+};
+
+// seeded PRNG so the sample dataset is rich, varied, but identical on every load
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+var rand = mulberry32(180626);
+
+var PRODUCTS = ['kurta set','running shoes','denim jacket','cotton saree','formal shirt','yoga leggings','winter hoodie','leather wallet','sunglasses','backpack','sneakers','linen shirt'];
+
+var NEG_TEMPLATES = [
+  "Ordered the {product} and faced {tagLower} — quite disappointing for the price.",
+  "{tag} on my recent {product}. Expected better quality honestly.",
+  "Not happy with the {product}, mainly because of {tagLower}.",
+  "The {product} had an issue with {tagLower}, had to raise a return request.",
+  "Was excited for the {product} but {tagLower} ruined the experience."
+];
+var POS_TEMPLATES = [
+  "Loved the {product}! {tag}, as always.",
+  "{tag} — this {product} exceeded my expectations.",
+  "Really impressed with the {product}, especially the {tagLower}.",
+  "Five stars for the {product}. {tag}.",
+  "The {product} is fantastic, {tagLower} made it even better."
+];
+var NEU_TEMPLATES = [
+  "{product} is okay, does the job but nothing extraordinary.",
+  "Average experience with the {product}, packaging was fine.",
+  "The {product} is decent for the price, though delivery took a few extra days.",
+  "Got the {product} as expected, no major complaints.",
+  "{product} quality is fine, would consider buying again."
+];
+
+function pickFrom(arr){ return arr[Math.floor(rand()*arr.length)]; }
+
+function pickPlatform(){
+  var r = rand(), acc = 0;
+  for(var i=0;i<PLATFORMS.length;i++){
+    acc += PLATFORMS[i].weight;
+    if(r <= acc) return PLATFORMS[i];
+  }
+  return PLATFORMS[PLATFORMS.length-1];
+}
+
+function pickSentiment(platformId){
+  var bias = SENTIMENT_BIAS[platformId];
+  var r = rand();
+  if(r < bias.positive) return 'positive';
+  if(r < bias.positive + bias.neutral) return 'neutral';
+  return 'negative';
+}
+
+function lower1(s){ return s.charAt(0).toLowerCase() + s.slice(1); }
+
+function buildReview(id, date){
+  var platform = pickPlatform();
+  var sentiment = pickSentiment(platform.id);
+  var product = pickFrom(PRODUCTS);
+  var rating, tag, text, template;
+
+  if(sentiment === 'positive'){
+    rating = rand() < 0.65 ? 5 : 4;
+    tag = pickFrom(PRAISE_POOL_BY_PLATFORM[platform.id]);
+    template = pickFrom(POS_TEMPLATES);
+    text = template.replace('{product}', product).replace('{tag}', tag).replace('{tagLower}', lower1(tag));
+  } else if(sentiment === 'negative'){
+    rating = rand() < 0.6 ? 1 : 2;
+    tag = pickFrom(ISSUE_POOL_BY_PLATFORM[platform.id]);
+    template = pickFrom(NEG_TEMPLATES);
+    text = template.replace('{product}', product).replace('{tag}', tag).replace('{tagLower}', lower1(tag));
+  } else {
+    rating = 3;
+    tag = null;
+    template = pickFrom(NEU_TEMPLATES);
+    text = template.replace('{product}', product);
+  }
+
+  return {id:id, platform:platform, date:date, rating:rating, sentiment:sentiment, tag:tag, text:text};
+}
+
+function generateReviews(){
+  var reviews = [];
+  var id = 1;
+  var today = new Date(); today.setHours(0,0,0,0);
+  for(var d=0; d<90; d++){
+    var date = new Date(today);
+    date.setDate(today.getDate() - d);
+    var count = 6 + Math.floor(rand()*7); // 6-12 reviews/day so every range & filter stays well populated
+    for(var i=0;i<count;i++){
+      var withTime = new Date(date);
+      withTime.setHours(Math.floor(rand()*23), Math.floor(rand()*59));
+      reviews.push(buildReview(id++, withTime));
+    }
+  }
+  reviews.sort(function(a,b){ return b.date - a.date; });
+  return reviews;
+}
+
+var REVIEWS = generateReviews();
+
+/* ====================================================================
+   STATE
+==================================================================== */
+var state = {
+  range: 30,
+  platforms: new Set(['amazon','flipkart','myntra','website']),
+  search: ''
+};
+
+/* ====================================================================
+   HELPERS
+==================================================================== */
+function dayStart(date){ var d = new Date(date); d.setHours(0,0,0,0); return d; }
+
+function getFiltered(rangeDays, platformSet){
+  var cutoff = null;
+  if(rangeDays !== null){
+    cutoff = new Date(); cutoff.setHours(0,0,0,0);
+    cutoff.setDate(cutoff.getDate() - rangeDays + 1);
+  }
+  return REVIEWS.filter(function(r){
+    return (cutoff === null || r.date >= cutoff) && platformSet.has(r.platform.id);
+  });
+}
+
+function getPreviousPeriod(rangeDays, platformSet){
+  if(rangeDays === null) return [];
+  var end = new Date(); end.setHours(0,0,0,0);
+  end.setDate(end.getDate() - rangeDays + 1);
+  var start = new Date(end);
+  start.setDate(start.getDate() - rangeDays);
+  return REVIEWS.filter(function(r){
+    return r.date >= start && r.date < end && platformSet.has(r.platform.id);
+  });
+}
+
+function computeStats(list){
+  var total = list.length;
+  var sumRating = 0, positive = 0, negative = 0;
+  for(var i=0;i<list.length;i++){
+    sumRating += list[i].rating;
+    if(list[i].sentiment === 'positive') positive++;
+    if(list[i].sentiment === 'negative') negative++;
+  }
+  var neutral = total - positive - negative;
+  var avgRating = total ? sumRating/total : 0;
+  var sentimentScore = total ? Math.round((positive/total)*100) : 0;
+  var pulseScore = total ? Math.round(sentimentScore*0.7 + (avgRating/5*100)*0.3) : 0;
+  return {total:total, avgRating:avgRating, positive:positive, neutral:neutral, negative:negative, sentimentScore:sentimentScore, issuesFlagged:negative, pulseScore:pulseScore};
+}
+
+function pct(curr, prev){
+  if(!prev) return null;
+  return Math.round(((curr-prev)/prev)*100);
+}
+
+function fmtInt(n){ return Math.round(n).toLocaleString('en-IN'); }
+
+function starsHtml(rating, size){
+  size = size || 11;
+  var full = Math.round(rating);
+  var html = '';
+  for(var i=1;i<=5;i++){
+    var op = i <= full ? '1' : '0.22';
+    html += '<svg viewBox="0 0 24 24" style="opacity:'+op+'"><path fill="#fbbf24" d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1L12 2Z"></path></svg>';
+  }
+  return html;
+}
+
+function timeAgo(date){
+  var diff = Math.floor((Date.now() - date.getTime())/1000);
+  if(diff < 3600) return Math.max(1,Math.floor(diff/60)) + 'm ago';
+  if(diff < 86400) return Math.floor(diff/3600) + 'h ago';
+  var days = Math.floor(diff/86400);
+  if(days < 30) return days + 'd ago';
+  return date.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+}
+
+function platformAccent(id){
+  for(var i=0;i<PLATFORMS.length;i++) if(PLATFORMS[i].id===id) return PLATFORMS[i].color;
+  return '#7c5cff';
+}
+
+function animateNumber(el, from, to, decimals, suffix){
+  decimals = decimals || 0; suffix = suffix || '';
+  var start = performance.now(), dur = 550;
+  function tick(now){
+    var t = Math.min(1, (now-start)/dur);
+    var ease = 1 - Math.pow(1-t,3);
+    var val = from + (to-from)*ease;
+    el.textContent = val.toFixed(decimals).toLocaleString ? Number(val.toFixed(decimals)).toLocaleString('en-IN',{minimumFractionDigits:decimals,maximumFractionDigits:decimals}) + suffix : val.toFixed(decimals)+suffix;
+    if(t < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function setDelta(el, value, opts){
+  opts = opts || {};
+  var lower = opts.lowerIsBetter || false;
+  if(value === null || isNaN(value)){
+    el.innerHTML = '<span style="color:var(--text-2)">vs previous period —</span>';
+    el.className = 'kpi__delta flat';
+    return;
+  }
+  var good = lower ? value <= 0 : value >= 0;
+  var arrowUp = '<svg viewBox="0 0 24 24"><path d="M4 16 10 10 14 14 20 6"></path><path d="M14 6 20 6 20 12"></path></svg>';
+  var arrowDown = '<svg viewBox="0 0 24 24" style="transform:scaleY(-1)"><path d="M4 16 10 10 14 14 20 6"></path><path d="M14 6 20 6 20 12"></path></svg>';
+  el.className = 'kpi__delta ' + (value === 0 ? 'flat' : (good ? 'up' : 'down'));
+  el.innerHTML = (value === 0 ? '' : (value > 0 ? arrowUp : arrowDown)) + ' ' + Math.abs(value) + '%';
+}
+
+function sparkPoints(values, w, h){
+  if(values.length < 2) return '';
+  var max = Math.max.apply(null, values), min = Math.min.apply(null, values);
+  if(max === min){ max = max+1; min = min-1; }
+  var step = w/(values.length-1);
+  return values.map(function(v,i){
+    var x = i*step;
+    var y = h - ((v-min)/(max-min))*h;
+    return x.toFixed(1)+','+y.toFixed(1);
+  }).join(' ');
+}
+
+function dailySeries(list, days, metricFn){
+  var today = new Date(); today.setHours(0,0,0,0);
+  var buckets = [];
+  for(var d=days-1; d>=0; d--){
+    var date = new Date(today); date.setDate(today.getDate()-d);
+    var next = new Date(date); next.setDate(date.getDate()+1);
+    var subset = list.filter(function(r){ return r.date >= date && r.date < next; });
+    buckets.push({date:date, value:metricFn(subset), count:subset.length});
+  }
+  return buckets;
+}
+
+/* ====================================================================
+   TOAST
+==================================================================== */
+var toastEl = document.getElementById('toast');
+var toastTimer;
+function showToast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2400);
+}
+
+/* ====================================================================
+   RENDER: GAUGE
+==================================================================== */
+var GAUGE_LEN = Math.PI * 80; // semicircle circumference, r=80
+var gaugeValuePath = document.getElementById('gaugeValue');
+gaugeValuePath.style.strokeDasharray = GAUGE_LEN + ' ' + GAUGE_LEN;
+gaugeValuePath.style.transition = 'stroke-dashoffset 0.8s cubic-bezier(.2,.8,.2,1)';
+
+function renderGauge(score, prevScore){
+  var offset = GAUGE_LEN - (GAUGE_LEN * score/100);
+  gaugeValuePath.style.strokeDashoffset = offset;
+  animateNumber(document.getElementById('gaugeNum'), 0, score, 0);
+  var deltaEl = document.getElementById('gaugeDelta');
+  if(prevScore === null){
+    deltaEl.textContent = 'No comparable prior period';
+    deltaEl.style.color = 'var(--text-2)';
+  } else {
+    var diff = score - prevScore;
+    deltaEl.textContent = (diff>=0?'▲ +':'▼ ') + diff + ' pts vs previous period';
+    deltaEl.style.color = diff>=0 ? 'var(--positive)' : 'var(--negative)';
+  }
+  document.getElementById('pulseLiveDot').style.background = score>=50 ? 'var(--positive)' : 'var(--negative)';
+}
+
+/* ====================================================================
+   RENDER: KPIs
+==================================================================== */
+var prevKpiValues = {total:0, rating:0, sentiment:0, issues:0};
+
+function renderKPIs(curr, prevList, filteredList){
+  var prevStats = prevList.length ? computeStats(prevList) : null;
+
+  animateNumber(document.getElementById('kpiTotal'), prevKpiValues.total, curr.total, 0);
+  setDelta(document.getElementById('kpiTotalDelta'), prevStats ? pct(curr.total, prevStats.total) : null);
+
+  animateNumber(document.getElementById('kpiRating'), prevKpiValues.rating, curr.avgRating, 1);
+  setDelta(document.getElementById('kpiRatingDelta'), prevStats ? Math.round((curr.avgRating-prevStats.avgRating)*100) : null);
+
+  animateNumber(document.getElementById('kpiSentiment'), prevKpiValues.sentiment, curr.sentimentScore, 0, '%');
+  setDelta(document.getElementById('kpiSentimentDelta'), prevStats ? (curr.sentimentScore-prevStats.sentimentScore) : null);
+
+  animateNumber(document.getElementById('kpiIssues'), prevKpiValues.issues, curr.issuesFlagged, 0);
+  setDelta(document.getElementById('kpiIssuesDelta'), prevStats ? pct(curr.issuesFlagged, prevStats.issuesFlagged) : null, {lowerIsBetter:true});
+
+  prevKpiValues = {total:curr.total, rating:curr.avgRating, sentiment:curr.sentimentScore, issues:curr.issuesFlagged};
+
+  // sparklines (last 7 days within filtered list's platform scope)
+  var series7 = dailySeries(filteredList, 7, function(s){ return s.length; });
+  drawSpark('kpiTotalSpark', series7.map(function(s){return s.value;}));
+
+  var ratingSeries = dailySeries(filteredList, 7, function(s){ return s.length ? s.reduce(function(a,r){return a+r.rating;},0)/s.length : 0; });
+  drawSpark('kpiRatingSpark', ratingSeries.map(function(s){return s.value;}));
+
+  var sentSeries = dailySeries(filteredList, 7, function(s){ return s.length ? Math.round((s.filter(function(r){return r.sentiment==='positive';}).length/s.length)*100) : 0; });
+  drawSpark('kpiSentimentSpark', sentSeries.map(function(s){return s.value;}));
+
+  var issueSeries = dailySeries(filteredList, 7, function(s){ return s.filter(function(r){return r.sentiment==='negative';}).length; });
+  drawSpark('kpiIssuesSpark', issueSeries.map(function(s){return s.value;}));
+}
+
+function drawSpark(id, values){
+  var svg = document.getElementById(id);
+  var poly = svg.querySelector('polyline');
+  poly.setAttribute('points', sparkPoints(values, 64, 22));
+}
+
+/* ====================================================================
+   RENDER: PLATFORM BREAKDOWN
+==================================================================== */
+function renderPlatformBreakdown(filteredAll){
+  var container = document.getElementById('platformBreakdown');
+  var counts = {};
+  PLATFORMS.forEach(function(p){ counts[p.id] = {count:0, sum:0}; });
+  filteredAll.forEach(function(r){
+    counts[r.platform.id].count++;
+    counts[r.platform.id].sum += r.rating;
+  });
+  var maxCount = Math.max.apply(null, PLATFORMS.map(function(p){return counts[p.id].count;}).concat([1]));
+
+  container.innerHTML = PLATFORMS.map(function(p){
+    var c = counts[p.id];
+    var isMuted = !state.platforms.has(p.id);
+    var avg = c.count ? (c.sum/c.count) : 0;
+    var width = maxCount ? Math.round((c.count/maxCount)*100) : 0;
+    return '<div class="pbrow'+(isMuted?' is-muted':'')+'">' +
+      '<div class="pbadge" style="background:'+p.color+'">'+p.name.charAt(0)+'</div>' +
+      '<div class="pbname">'+p.name+'</div>' +
+      '<div class="pbtrack"><div class="pbfill" style="width:'+(isMuted?0:width)+'%;background:'+p.color+'"></div></div>' +
+      '<div class="pbcount">'+(isMuted?'—':fmtInt(c.count))+'</div>' +
+      '<div class="pbstars">'+(isMuted?'<span style="font-size:10.5px;color:var(--text-2)">filtered</span>':starsHtml(avg))+'</div>' +
+    '</div>';
+  }).join('');
+}
+
+/* ====================================================================
+   RENDER: DONUT
+==================================================================== */
+var donutChart;
+var chartsAvailable = (typeof Chart !== 'undefined');
+function initDonut(){
+  if(!chartsAvailable) return;
+  var ctx = document.getElementById('sentimentDonut').getContext('2d');
+  donutChart = new Chart(ctx, {
+    type:'doughnut',
+    data:{
+      labels:['Positive','Neutral','Negative'],
+      datasets:[{
+        data:[0,0,0],
+        backgroundColor:['#34d399','#fbbf24','#fb7185'],
+        borderWidth:0,
+        hoverOffset:6
+      }]
+    },
+    options:{
+      responsive:false,
+      cutout:'72%',
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#15182b',
+          borderColor:'rgba(255,255,255,0.1)',
+          borderWidth:1,
+          padding:10,
+          titleFont:{family:'Inter'},
+          bodyFont:{family:'Inter'}
+        }
+      },
+      animation:{duration:500}
+    }
+  });
+}
+
+function renderDonut(stats){
+  if(chartsAvailable && donutChart){
+    donutChart.data.datasets[0].data = [stats.positive, stats.neutral, stats.negative];
+    donutChart.update();
+  } else {
+    var box = document.querySelector('.donut-canvas-box');
+    if(box) box.style.display = 'none';
+  }
+  document.getElementById('donutCenterNum').textContent = stats.sentimentScore + '%';
+
+  var legend = document.getElementById('donutLegend');
+  var rows = [
+    {name:'Positive', val:stats.positive, color:'#34d399'},
+    {name:'Neutral', val:stats.neutral, color:'#fbbf24'},
+    {name:'Negative', val:stats.negative, color:'#fb7185'}
+  ];
+  legend.innerHTML = rows.map(function(r){
+    return '<div class="dl-row"><span class="dl-row__name"><span class="dl-dot" style="background:'+r.color+'"></span>'+r.name+'</span><span class="dl-row__val">'+fmtInt(r.val)+'</span></div>';
+  }).join('');
+}
+
+/* ====================================================================
+   RENDER: TOP ISSUES / PRAISES
+==================================================================== */
+function tallyTags(list, sentimentType){
+  var map = {};
+  list.filter(function(r){ return r.sentiment === sentimentType && r.tag; }).forEach(function(r){
+    map[r.tag] = (map[r.tag]||0) + 1;
+  });
+  var arr = Object.keys(map).map(function(k){ return {name:k, count:map[k]}; });
+  arr.sort(function(a,b){ return b.count - a.count; });
+  return arr.slice(0,5);
+}
+
+function renderRankList(elId, items, cssClass){
+  var el = document.getElementById(elId);
+  if(!items.length){
+    el.innerHTML = '<div class="feed-empty">Not enough data in this filter to surface trends yet.</div>';
+    return;
+  }
+  var max = items[0].count;
+  el.innerHTML = items.map(function(it){
+    var width = Math.round((it.count/max)*100);
+    return '<div class="rank-item">' +
+      '<div class="rank-item__top"><span class="rank-item__name">'+it.name+'</span><span class="rank-item__count">'+it.count+' mentions</span></div>' +
+      '<div class="rank-track"><div class="rank-fill '+cssClass+'" style="width:'+width+'%"></div></div>' +
+    '</div>';
+  }).join('');
+}
+
+/* ====================================================================
+   RENDER: TREND CHART
+==================================================================== */
+var trendChartInstance;
+function initTrend(){
+  if(!chartsAvailable) return;
+  var ctx = document.getElementById('trendChart').getContext('2d');
+  trendChartInstance = new Chart(ctx, {
+    data:{
+      labels:[],
+      datasets:[
+        {type:'bar', label:'Reviews', data:[], backgroundColor:'rgba(124,92,255,0.55)', borderRadius:4, yAxisID:'y', order:2, barPercentage:0.6},
+        {type:'line', label:'Positive %', data:[], borderColor:'#46d9e6', backgroundColor:'transparent', borderWidth:2.2, tension:0.35, pointRadius:0, yAxisID:'y1', order:1}
+      ]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      scales:{
+        x:{ grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#8890ab', maxRotation:0, autoSkip:true, font:{family:'Inter', size:11}} },
+        y:{ position:'left', grid:{color:'rgba(255,255,255,0.06)'}, ticks:{color:'#8890ab', font:{family:'JetBrains Mono', size:10.5}} },
+        y1:{ position:'right', min:0, max:100, grid:{display:false}, ticks:{color:'#8890ab', callback:function(v){return v+'%';}, font:{family:'JetBrains Mono', size:10.5}} }
+      },
+      plugins:{
+        legend:{ display:true, labels:{color:'#a7afc8', usePointStyle:true, boxWidth:8, font:{family:'Inter', size:11.5}} },
+        tooltip:{ backgroundColor:'#15182b', borderColor:'rgba(255,255,255,0.1)', borderWidth:1, padding:10, titleFont:{family:'Inter'}, bodyFont:{family:'Inter'} }
+      },
+      animation:{duration:400}
+    }
+  });
+}
+
+function renderTrend(filteredAll, rangeDays){
+  var days = rangeDays === null ? 90 : Math.min(rangeDays, 90);
+  var buckets = dailySeries(filteredAll, days, function(s){ return s.length; });
+  var sentBuckets = dailySeries(filteredAll, days, function(s){ return s.length ? Math.round((s.filter(function(r){return r.sentiment==='positive';}).length/s.length)*100) : null; });
+
+  if(!chartsAvailable || !trendChartInstance){
+    var box = document.querySelector('.trend-canvas-box');
+    if(box){
+      var totalVol = buckets.reduce(function(a,b){return a+b.value;},0);
+      var avgSent = Math.round(sentBuckets.reduce(function(a,b){return a+(b.value||0);},0) / Math.max(1,sentBuckets.filter(function(b){return b.value!==null;}).length));
+      box.innerHTML = '<div class="feed-empty">Chart library unavailable — '+totalVol+' reviews over '+days+' days, averaging '+avgSent+'% positive sentiment per day.</div>';
+    }
+    return;
+  }
+
+  var labelEvery = days > 45 ? 5 : (days > 14 ? 3 : 1);
+  trendChartInstance.data.labels = buckets.map(function(b,i){
+    return (i % labelEvery === 0) ? b.date.toLocaleDateString('en-IN',{day:'numeric',month:'short'}) : '';
+  });
+  trendChartInstance.data.datasets[0].data = buckets.map(function(b){ return b.value; });
+  trendChartInstance.data.datasets[1].data = sentBuckets.map(function(b){ return b.value; });
+  trendChartInstance.update();
+}
+
+/* ====================================================================
+   RENDER: FEED
+==================================================================== */
+function renderFeed(filteredAll, searchTerm){
+  var list = filteredAll;
+  if(searchTerm){
+    var term = searchTerm.toLowerCase();
+    list = list.filter(function(r){
+      return r.text.toLowerCase().indexOf(term) > -1 ||
+             r.platform.name.toLowerCase().indexOf(term) > -1 ||
+             (r.tag && r.tag.toLowerCase().indexOf(term) > -1);
+    });
+  }
+
+  var container = document.getElementById('feedList');
+  var moreEl = document.getElementById('feedMore');
+  var shown = list.slice(0, 10);
+
+  if(!shown.length){
+    container.innerHTML = '<div class="feed-empty">No reviews match these filters.<br>Try widening your date range or platform selection.</div>';
+    moreEl.textContent = '';
+    return;
+  }
+
+  container.innerHTML = shown.map(function(r){
+    var tagLabel = r.tag ? r.tag : (r.sentiment === 'neutral' ? 'General feedback' : '');
+    return '<div class="review-item">' +
+      '<div class="review-item__top">' +
+        '<span class="review-item__platform"><span class="platform-dot" style="background:'+r.platform.color+'"></span><span>'+r.platform.name+'</span></span>' +
+        '<span class="review-item__stars">'+starsHtml(r.rating)+'</span>' +
+      '</div>' +
+      '<div class="review-item__text">'+r.text+'</div>' +
+      '<div class="review-item__bottom">' +
+        (tagLabel ? '<span class="tag-pill '+r.sentiment+'">'+tagLabel+'</span>' : '<span></span>') +
+        '<span class="review-item__date">'+timeAgo(r.date)+'</span>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  if(list.length > shown.length){
+    moreEl.textContent = '+ ' + (list.length - shown.length) + ' more reviews match — refine filters to narrow down';
+  } else {
+    moreEl.textContent = '';
+  }
+}
+
+/* ====================================================================
+   MASTER RENDER
+==================================================================== */
+var prevPulseScore = null;
+
+function safeRender(fn, label){
+  try { fn(); } catch(e){ console.error('Pulse render error ['+label+']:', e); }
+}
+
+function renderAll(){
+  var filtered = getFiltered(state.range, state.platforms);
+  var prev = getPreviousPeriod(state.range, state.platforms);
+  var stats = computeStats(filtered);
+  var prevStats = prev.length ? computeStats(prev) : null;
+
+  safeRender(function(){ renderGauge(stats.pulseScore, prevStats ? prevStats.pulseScore : null); }, 'gauge');
+  safeRender(function(){ renderKPIs(stats, prev, filtered); }, 'kpis');
+  safeRender(function(){ renderPlatformBreakdown(filtered); }, 'breakdown');
+  safeRender(function(){ renderDonut(stats); }, 'donut');
+  safeRender(function(){ renderRankList('issuesList', tallyTags(filtered, 'negative'), 'neg'); }, 'issues');
+  safeRender(function(){ renderRankList('praisesList', tallyTags(filtered, 'positive'), 'pos'); }, 'praises');
+  safeRender(function(){ renderTrend(filtered, state.range); }, 'trend');
+  safeRender(function(){ renderFeed(filtered, state.search); }, 'feed');
+}
+
+/* ====================================================================
+   EVENTS
+==================================================================== */
+document.querySelectorAll('.rangebtn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    document.querySelectorAll('.rangebtn').forEach(function(b){ b.classList.remove('active'); b.setAttribute('aria-pressed','false'); });
+    btn.classList.add('active');
+    btn.setAttribute('aria-pressed','true');
+    var r = btn.getAttribute('data-range');
+    state.range = (r === 'all') ? null : parseInt(r, 10);
+    renderAll();
+  });
+});
+
+document.querySelectorAll('.chip[data-platform]').forEach(function(chip){
+  chip.addEventListener('click', function(){
+    var p = chip.getAttribute('data-platform');
+    if(p === 'all'){
+      state.platforms = new Set(['amazon','flipkart','myntra','website']);
+      document.querySelectorAll('.chip[data-platform]').forEach(function(c){ c.classList.add('active'); c.setAttribute('aria-pressed','true'); });
+    } else {
+      if(state.platforms.has(p)){
+        state.platforms.delete(p);
+        chip.classList.remove('active');
+        chip.setAttribute('aria-pressed','false');
+      } else {
+        state.platforms.add(p);
+        chip.classList.add('active');
+        chip.setAttribute('aria-pressed','true');
+      }
+      var allChip = document.querySelector('.chip[data-platform="all"]');
+      var allOn = state.platforms.size === 4;
+      allChip.classList.toggle('active', allOn);
+      allChip.setAttribute('aria-pressed', allOn ? 'true' : 'false');
+      if(state.platforms.size === 0){
+        state.platforms = new Set(['amazon','flipkart','myntra','website']);
+        document.querySelectorAll('.chip[data-platform]').forEach(function(c){ c.classList.add('active'); c.setAttribute('aria-pressed','true'); });
+        showToast('At least one platform must stay selected — showing all');
+      }
+    }
+    renderAll();
+  });
+});
+
+var searchInput = document.getElementById('feedSearch');
+var searchTimer;
+searchInput.addEventListener('input', function(){
+  clearTimeout(searchTimer);
+  var val = searchInput.value;
+  searchTimer = setTimeout(function(){
+    state.search = val.trim();
+    var filtered = getFiltered(state.range, state.platforms);
+    renderFeed(filtered, state.search);
+  }, 180);
+});
+
+document.getElementById('exportBtn').addEventListener('click', function(){
+  showToast('Report exported as Lumora_review_report.csv');
+});
+
+document.getElementById('settingsBtn').addEventListener('click', function(){
+  showToast('Settings — coming soon');
+});
+
+/* ---- collapsible sidebar (persisted) ---- */
+var SIDEBAR_KEY = 'pulse_sidebar_collapsed';
+var sidebarMemoryFallback = false; // used only if localStorage is blocked
+function getStoredSidebarCollapsed(){
+  try { return localStorage.getItem(SIDEBAR_KEY) === 'true'; }
+  catch(e){ return sidebarMemoryFallback; }
+}
+function setStoredSidebarCollapsed(val){
+  sidebarMemoryFallback = val;
+  try { localStorage.setItem(SIDEBAR_KEY, val ? 'true' : 'false'); }
+  catch(e){ /* storage unavailable in this environment — state still works for the current session */ }
+}
+var appRoot = document.querySelector('.app');
+var sidebarToggleBtn = document.getElementById('sidebarToggle');
+function applySidebarState(collapsed){
+  appRoot.classList.toggle('sidebar-collapsed', collapsed);
+  sidebarToggleBtn.setAttribute('aria-pressed', collapsed ? 'true' : 'false');
+  sidebarToggleBtn.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+}
+applySidebarState(getStoredSidebarCollapsed());
+sidebarToggleBtn.addEventListener('click', function(){
+  var collapsedNow = !appRoot.classList.contains('sidebar-collapsed');
+  applySidebarState(collapsedNow);
+  setStoredSidebarCollapsed(collapsedNow);
+});
+
+// scrollspy for sidebar nav
+var sections = ['hero','platforms','insights','reviews'].map(function(id){ return document.getElementById(id); });
+var navlinks = document.querySelectorAll('.navlink[data-target]');
+var observer = new IntersectionObserver(function(entries){
+  entries.forEach(function(entry){
+    if(entry.isIntersecting){
+      var id = entry.target.id;
+      navlinks.forEach(function(link){
+        link.classList.toggle('active', link.getAttribute('data-target') === id);
+      });
+    }
+  });
+}, {rootMargin:'-20% 0px -65% 0px'});
+sections.forEach(function(s){ if(s) observer.observe(s); });
+
+/* ====================================================================
+   AI ASK ANYTHING ASSISTANT
+   Answers are generated locally from the real REVIEWS dataset and the
+   dashboard's current filters — not a live external API call.
+==================================================================== */
+function findMentionedPlatform(lower){
+  for(var i=0;i<PLATFORMS.length;i++){
+    if(lower.indexOf(PLATFORMS[i].id) > -1) return PLATFORMS[i];
+  }
+  return null;
+}
+function rangeLabel(){ return state.range === null ? 'all-time period' : ('last ' + state.range + ' days'); }
+function pctOf(n, total){ return total ? Math.round((n/total)*100) : 0; }
+function selectedPlatformLabel(){
+  if(state.platforms.size === 4) return 'all platforms';
+  return Array.from(state.platforms).map(function(id){
+    return PLATFORMS.filter(function(p){ return p.id === id; })[0].name;
+  }).join(', ');
+}
+function negCountByPlatform(list){
+  var map = {}; PLATFORMS.forEach(function(p){ map[p.id] = 0; });
+  list.forEach(function(r){ if(r.sentiment === 'negative') map[r.platform.id] = (map[r.platform.id]||0) + 1; });
+  return map;
+}
+function tagDelta(currList, prevList, sentimentType){
+  var curr = {}; currList.filter(function(r){return r.sentiment===sentimentType && r.tag;}).forEach(function(r){ curr[r.tag] = (curr[r.tag]||0) + 1; });
+  var prev = {}; prevList.filter(function(r){return r.sentiment===sentimentType && r.tag;}).forEach(function(r){ prev[r.tag] = (prev[r.tag]||0) + 1; });
+  var best = null;
+  Object.keys(curr).forEach(function(t){
+    var d = curr[t] - (prev[t]||0);
+    if(best === null || d > best.delta){ best = {tag:t, delta:d, curr:curr[t], prev:prev[t]||0}; }
+  });
+  return best;
+}
+
+function answerRatingTrend(){
+  if(state.range === null){
+    return "You're viewing the <b>all-time</b> period, so there's no earlier window to compare against. Switch to 7D, 30D or 90D up top and ask me again — I'll show you exactly which way ratings are moving and why.";
+  }
+  var curr = getFiltered(state.range, state.platforms);
+  var prev = getPreviousPeriod(state.range, state.platforms);
+  if(!prev.length || !curr.length){
+    return "There isn't enough review history in this window yet to compare trends. Try widening the date range.";
+  }
+  var cStats = computeStats(curr), pStats = computeStats(prev);
+  var diff = cStats.avgRating - pStats.avgRating;
+  var negByPlatC = negCountByPlatform(curr), negByPlatP = negCountByPlatform(prev);
+  var worstPlat = null, worstDelta = -Infinity;
+  PLATFORMS.forEach(function(p){
+    var d = negByPlatC[p.id] - negByPlatP[p.id];
+    if(d > worstDelta){ worstDelta = d; worstPlat = p; }
+  });
+
+  if(diff <= -0.1){
+    var growingIssue = tagDelta(curr, prev, 'negative');
+    var issueLine = (growingIssue && growingIssue.delta > 0)
+      ? "The fastest-growing complaint is <b>"+growingIssue.tag+"</b>, up from "+growingIssue.prev+" to "+growingIssue.curr+" mentions."
+      : "No single complaint is spiking — the dip looks spread across several smaller issues.";
+    return "Average rating slipped from <b>"+pStats.avgRating.toFixed(1)+"★</b> to <b>"+cStats.avgRating.toFixed(1)+"★</b> over the "+rangeLabel()+". "+(worstDelta>0?("<b>"+worstPlat.name+"</b> saw the biggest jump in negative reviews ("+negByPlatP[worstPlat.id]+" → "+negByPlatC[worstPlat.id]+"). "):"")+issueLine;
+  }
+  if(diff >= 0.1){
+    var growingPraise = tagDelta(curr, prev, 'positive');
+    return "Good news — average rating actually improved from <b>"+pStats.avgRating.toFixed(1)+"★</b> to <b>"+cStats.avgRating.toFixed(1)+"★</b> over the "+rangeLabel()+"."+(growingPraise?(" Praise for <b>"+growingPraise.tag+"</b> grew the most, now at "+growingPraise.curr+" mentions."):"")+" Whatever changed there is working.";
+  }
+  var topNeg = tallyTags(curr, 'negative')[0];
+  return "Ratings have stayed steady around <b>"+cStats.avgRating.toFixed(1)+"★</b> over the "+rangeLabel()+" — no major swing either way."+(topNeg?(" <b>"+topNeg.name+"</b> remains your most consistent complaint at "+topNeg.count+" mentions."):" No major complaint stands out right now.");
+}
+
+function answerTopComplaints(lower){
+  var mentioned = findMentionedPlatform(lower);
+  var scopeList, scopeLabel;
+  if(mentioned){
+    scopeList = getFiltered(state.range, new Set([mentioned.id]));
+    scopeLabel = mentioned.name;
+  } else {
+    scopeList = getFiltered(state.range, state.platforms);
+    scopeLabel = selectedPlatformLabel();
+  }
+  var negList = scopeList.filter(function(r){ return r.sentiment === 'negative'; });
+  if(!negList.length){
+    return "No negative reviews for <b>"+scopeLabel+"</b> in the "+rangeLabel()+" — that's a clean record.";
+  }
+  var top = tallyTags(scopeList, 'negative').slice(0,3);
+  var lines = top.map(function(t){ return '<li><b>'+t.name+'</b> — '+t.count+' mentions ('+pctOf(t.count, negList.length)+'% of negative feedback)</li>'; });
+  return "Looking at <b>"+scopeLabel+"</b> over the "+rangeLabel()+" ("+negList.length+" negative out of "+scopeList.length+" total reviews), the top complaints are:<ol>"+lines.join('')+"</ol>";
+}
+
+function answerTopPraise(lower){
+  var mentioned = findMentionedPlatform(lower);
+  var scopeList, scopeLabel;
+  if(mentioned){
+    scopeList = getFiltered(state.range, new Set([mentioned.id]));
+    scopeLabel = mentioned.name;
+  } else {
+    scopeList = getFiltered(state.range, state.platforms);
+    scopeLabel = selectedPlatformLabel();
+  }
+  var posList = scopeList.filter(function(r){ return r.sentiment === 'positive'; });
+  if(!posList.length){
+    return "I don't see positive reviews for <b>"+scopeLabel+"</b> in the "+rangeLabel()+" yet.";
+  }
+  var top = tallyTags(scopeList, 'positive').slice(0,3);
+  var lines = top.map(function(t){ return '<li><b>'+t.name+'</b> — '+t.count+' mentions ('+pctOf(t.count, posList.length)+'% of positive feedback)</li>'; });
+  return "For <b>"+scopeLabel+"</b> over the "+rangeLabel()+" ("+posList.length+" positive reviews), customers love:<ol>"+lines.join('')+"</ol>";
+}
+
+function answerSummarizeNegative(){
+  var scopeList = getFiltered(state.range, state.platforms);
+  var negList = scopeList.filter(function(r){ return r.sentiment === 'negative'; });
+  if(!negList.length){
+    return "There are no negative reviews in your current filters ("+rangeLabel()+") — nothing to summarize, which is great news.";
+  }
+  var top = tallyTags(scopeList, 'negative').slice(0,3);
+  var avgNegRating = negList.reduce(function(a,r){ return a+r.rating; }, 0) / negList.length;
+  var negByPlat = negCountByPlatform(scopeList);
+  var worstPlat = PLATFORMS.filter(function(p){ return state.platforms.has(p.id); })
+    .sort(function(a,b){ return negByPlat[b.id] - negByPlat[a.id]; })[0];
+  var sample = negList[Math.floor(negList.length/2)];
+  var lines = top.map(function(t){ return '<li><b>'+t.name+'</b> — '+t.count+' mentions</li>'; });
+  return "Within your current view ("+rangeLabel()+"), there are <b>"+negList.length+"</b> negative reviews out of "+scopeList.length+" total ("+pctOf(negList.length, scopeList.length)+"%), averaging <b>"+avgNegRating.toFixed(1)+"★</b>. Recurring themes:<ol>"+lines.join('')+"</ol>"+(worstPlat?("<b>"+worstPlat.name+"</b> carries the largest share. "):"")+"One example, from "+sample.platform.name+": <i>\""+escapeHtml(sample.text)+"\"</i>";
+}
+
+function answerPriority(){
+  var scopeList = getFiltered(state.range, state.platforms);
+  var negList = scopeList.filter(function(r){ return r.sentiment === 'negative'; });
+  if(negList.length < 3){
+    return "There are only "+negList.length+" negative review(s) in this view — not quite enough to prioritize with confidence. Try widening the date range to 30D or 90D.";
+  }
+  var top = tallyTags(scopeList, 'negative');
+  var topByCount = top[0];
+  var prevList = state.range !== null ? getPreviousPeriod(state.range, state.platforms) : [];
+  var growth = prevList.length ? tagDelta(scopeList, prevList, 'negative') : null;
+  var impactPct = pctOf(topByCount.count, negList.length);
+
+  if(growth && growth.tag === topByCount.name && growth.delta > 0){
+    return "Fix <b>"+topByCount.name+"</b> first. It's both your most-mentioned complaint ("+topByCount.count+" mentions, "+impactPct+"% of negative feedback) and it's actively growing — up from "+growth.prev+" to "+growth.curr+" mentions versus the previous period. Resolving it should move your sentiment score the most.";
+  }
+  if(growth && growth.delta > 0 && growth.tag !== topByCount.name){
+    return "Start with <b>"+topByCount.name+"</b> — it has the most total mentions ("+topByCount.count+", "+impactPct+"% of negative feedback). Keep an eye on <b>"+growth.tag+"</b> too — it's rising fastest (+"+growth.delta+" vs. the previous period) and could overtake it.";
+  }
+  return "Fix <b>"+topByCount.name+"</b> first — it's your highest-volume complaint at "+topByCount.count+" mentions, accounting for "+impactPct+"% of all negative feedback in this view.";
+}
+
+function answerGeneric(){
+  var scopeList = getFiltered(state.range, state.platforms);
+  var stats = computeStats(scopeList);
+  var topNeg = tallyTags(scopeList, 'negative')[0];
+  var topPos = tallyTags(scopeList, 'positive')[0];
+  return "Here's your current view ("+rangeLabel()+"): <b>"+fmtInt(stats.total)+"</b> reviews, <b>"+stats.avgRating.toFixed(1)+"★</b> average rating, <b>"+stats.sentimentScore+"%</b> positive sentiment."+(topNeg?(" Top complaint: <b>"+topNeg.name+"</b> ("+topNeg.count+"). "):" ")+(topPos?("Top praise: <b>"+topPos.name+"</b> ("+topPos.count+")."):"")+" Try asking why ratings are moving, what's wrong on a specific platform, or what to fix first.";
+}
+
+function generateAnswer(raw){
+  var lower = raw.toLowerCase().trim();
+  if(!lower) return answerGeneric();
+  if(/^(hi|hello|hey|yo|sup)\b/.test(lower) && lower.length < 20){
+    return "Hi! I can dig into your review data — ask me about rating trends, complaints on a specific platform, or what to fix first.";
+  }
+  if(/priorit|which issue|tackle first|address first|most important|fix(ed)?\s*.*first|should.*fix/.test(lower)) return answerPriority();
+  if(/summar/.test(lower) && /negative|complaint|issue/.test(lower)) return answerSummarizeNegative();
+  if(/rating|trend|drop|declin|fall|increas|improv/.test(lower)) return answerRatingTrend();
+  if(/complaint|issue|problem|wrong|negative|dislike|hate|worst/.test(lower)) return answerTopComplaints(lower);
+  if(/praise|like|love|positive|best|good thing/.test(lower)) return answerTopPraise(lower);
+  return answerGeneric();
+}
+
+/* ---- chat UI wiring ---- */
+var aiMessagesEl = document.getElementById('aiMessages');
+var aiPanel = document.getElementById('aiPanel');
+var aiFab = document.getElementById('aiFab');
+var aiFabBadge = document.getElementById('aiFabBadge');
+var aiClose = document.getElementById('aiClose');
+var aiInput = document.getElementById('aiInput');
+var aiSend = document.getElementById('aiSend');
+var aiChips = document.getElementById('aiChips');
+var aiHasOpened = false;
+
+function aiAvatarSvg(){
+  return '<div class="ai-msg__avatar"><svg viewBox="0 0 24 24"><path d="M12 6v3" stroke-width="1.6"></path><circle cx="12" cy="4.5" r="1.3" fill="#0a0e1c" stroke="none"></circle><rect x="5.5" y="9" width="13" height="10" rx="3" stroke-width="1.6"></rect><circle cx="9.4" cy="14" r="1.15" fill="#0a0e1c" stroke="none"></circle><circle cx="14.6" cy="14" r="1.15" fill="#0a0e1c" stroke="none"></circle><path d="M9.5 17h5" stroke-width="1.6"></path></svg></div>';
+}
+function escapeHtml(s){
+  var div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+function appendMessage(role, html){
+  var wrap = document.createElement('div');
+  wrap.className = 'ai-msg ai-msg--' + role;
+  wrap.innerHTML = (role === 'ai' ? aiAvatarSvg() : '') + '<div class="ai-msg__bubble">'+html+'</div>';
+  aiMessagesEl.appendChild(wrap);
+  aiMessagesEl.scrollTop = aiMessagesEl.scrollHeight;
+}
+function showTyping(){
+  var wrap = document.createElement('div');
+  wrap.className = 'ai-msg ai-msg--ai ai-typing';
+  wrap.id = 'aiTypingIndicator';
+  wrap.innerHTML = aiAvatarSvg() + '<div class="ai-msg__bubble"><span class="ai-typing-dot"></span><span class="ai-typing-dot"></span><span class="ai-typing-dot"></span></div>';
+  aiMessagesEl.appendChild(wrap);
+  aiMessagesEl.scrollTop = aiMessagesEl.scrollHeight;
+}
+function hideTyping(){
+  var el = document.getElementById('aiTypingIndicator');
+  if(el) el.remove();
+}
+function sendQuestion(text){
+  text = text.trim();
+  if(!text) return;
+  appendMessage('user', escapeHtml(text));
+  aiInput.value = '';
+  aiSend.disabled = true;
+  showTyping();
+  var delay = 550 + Math.random()*450;
+  setTimeout(function(){
+    hideTyping();
+    var answer;
+    try { answer = generateAnswer(text); }
+    catch(e){ console.error('Pulse AI error:', e); answer = "I hit a snag analyzing that — try rephrasing, or tap one of the suggestions below."; }
+    appendMessage('ai', answer);
+  }, delay);
+}
+function openAiPanel(){
+  aiPanel.classList.add('show');
+  aiFab.classList.add('is-open');
+  aiFab.setAttribute('aria-expanded','true');
+  if(!aiHasOpened){
+    aiHasOpened = true;
+    aiFabBadge.style.display = 'none';
+    appendMessage('ai', "Hi, I'm Pulse AI. Ask me anything about your reviews — rating trends, complaints by platform, or what to fix first.");
+  }
+  setTimeout(function(){ aiInput.focus(); }, 150);
+}
+function closeAiPanel(){
+  aiPanel.classList.remove('show');
+  aiFab.classList.remove('is-open');
+  aiFab.setAttribute('aria-expanded','false');
+}
+aiFab.addEventListener('click', function(){
+  if(aiPanel.classList.contains('show')) closeAiPanel(); else openAiPanel();
+});
+aiClose.addEventListener('click', closeAiPanel);
+aiChips.querySelectorAll('.ai-chip').forEach(function(chip){
+  chip.addEventListener('click', function(){ sendQuestion(chip.getAttribute('data-q')); });
+});
+aiInput.addEventListener('input', function(){ aiSend.disabled = !aiInput.value.trim(); });
+aiInput.addEventListener('keydown', function(e){
+  if(e.key === 'Enter' && aiInput.value.trim()) sendQuestion(aiInput.value);
+});
+aiSend.addEventListener('click', function(){ if(aiInput.value.trim()) sendQuestion(aiInput.value); });
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape' && aiPanel.classList.contains('show')) closeAiPanel();
+});
+
+/* ====================================================================
+   INIT
+==================================================================== */
+initDonut();
+initTrend();
+renderAll();
+
+})();
+</script>
+</body>
+</html>
